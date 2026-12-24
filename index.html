@@ -3,14 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>How much you love Herta</title>
+    <title>Show me, how much you love me</title>
     <style>
         body {
             margin: 0;
             padding: 0;
-            /* Moderní bezpatkový font pro celý web (nadpis i tlačítko) */
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
-            background-color: #fdf2f8; /* Jemné světlé pozadí */
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(180deg, #fff5f8 0%, #eef6ff 100%);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -21,36 +20,57 @@
 
         h1 {
             font-size: 1.8rem;
-            margin: 30px 15px;
+            margin: 30px 15px 25px;
             color: #be185d;
             text-transform: uppercase;
             letter-spacing: 1px;
             font-weight: 700;
+            font-family: inherit;
         }
-       
-        #photo-container {
+
+        /* Vnější obal, který drží světýlka mimo ořez fotky */
+        #lights-wrapper {
             position: relative;
             width: 90%;
             max-width: 400px;
+            padding: 12px;
+            box-sizing: border-box;
+        }
+
+        #photo-container {
+            position: relative;
+            width: 100%;
             background-color: #fff;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.14);
             border-radius: 12px;
             overflow: hidden;
-            touch-action: none; /* Zabrání scrollování a přibližování při klikání */
+            touch-action: none;
             cursor: pointer;
+            border: 3px solid #ffffff;
+            box-sizing: border-box;
         }
 
         #photo {
             width: 100%;
             display: block;
-            border-radius: 12px;
-            pointer-events: none; /* Aby kliknutí zachytával kontejner */
+            border-radius: 9px;
+            pointer-events: none;
+        }
+
+        #snow-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
         }
 
         .kiss {
             position: absolute;
             font-size: 45px;
-            pointer-events: none; /* Aby polibky neblokovaly další klikání */
+            pointer-events: none;
+            z-index: 3;
             animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
         }
 
@@ -59,11 +79,59 @@
             100% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(var(--rot)); }
         }
 
-        #more-love-btn {
-            margin: 40px;
+        /* Vánoční světýlka */
+        .christmas-lights {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        .bulb {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            animation: twinkle 1.8s infinite ease-in-out alternate;
+        }
+
+        .bulb.warm {
+            background: #fff3b0;
+            box-shadow: 0 0 8px 2px rgba(255, 214, 102, 0.9);
+        }
+
+        .bulb.red {
+            background: #ff5c77;
+            box-shadow: 0 0 8px 2px rgba(255, 64, 96, 0.85);
+        }
+
+        .bulb.gold {
+            background: #ffd166;
+            box-shadow: 0 0 8px 2px rgba(255, 196, 61, 0.9);
+        }
+
+        .bulb.green {
+            background: #4ade80;
+            box-shadow: 0 0 8px 2px rgba(52, 211, 153, 0.85);
+        }
+
+        @keyframes twinkle {
+            0% {
+                opacity: 0.45;
+                transform: translate(-50%, -50%) scale(0.85);
+            }
+            100% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.15);
+            }
+        }
+
+        #let-it-snow-btn {
+            margin: 32px 20px 40px;
             padding: 15px 35px;
             font-size: 1.2rem;
-            font-family: inherit; /* Dědí stejný bezpatkový font */
+            font-family: inherit;
             background-color: #be185d;
             color: white;
             border: none;
@@ -76,7 +144,7 @@
             letter-spacing: 1px;
         }
 
-        #more-love-btn:active {
+        #let-it-snow-btn:active {
             transform: scale(0.95);
             background-color: #9d174d;
         }
@@ -84,37 +152,137 @@
 </head>
 <body>
 
-    <h1>Show herta, how much you love her 💋💋💋</h1>
+    <h1>Show me, how much you love me</h1>
 
-    <div id="photo-container">
-        <!-- Zde se načte první fotka -->
-        <img id="photo" src="1.JPG" alt="Kamarádka">
+    <div id="lights-wrapper">
+        <div id="photo-container">
+            <img id="photo" src="1.JPG" alt="Kamarádka">
+            <canvas id="snow-canvas"></canvas>
+        </div>
+        <div class="christmas-lights" id="lights-layer"></div>
     </div>
 
-    <button id="more-love-btn">More love</button>
+    <button id="let-it-snow-btn">Let it Snow</button>
 
     <script>
-        // --- ZDE UPRAV ODKAZY NA FOTKY NA FTP ---
-        // Nahraď testovací odkazy za cesty k tvým fotkám (např. "fotky/1.jpg")
         const photos = [
             "1.JPG",
             "2.JPG",
-            "3.JPG",
-            "4.JPG",
-            "5.JPG",
-            "6.JPG"
+            "3.JPG"
         ];
-        
+
         let currentPhotoIndex = 0;
         const container = document.getElementById('photo-container');
+        const lightsLayer = document.getElementById('lights-layer');
         const photoEl = document.getElementById('photo');
-        const btn = document.getElementById('more-love-btn');
+        const btn = document.getElementById('let-it-snow-btn');
+        const canvas = document.getElementById('snow-canvas');
+        const ctx = canvas.getContext('2d');
 
-        // Funkce pro přidání polibku
+        let snowflakes = [];
+        let snowActive = false;
+
+        // Generování vánočních světýlek rovnoměrně kolem rámečku
+        function buildLights() {
+            lightsLayer.innerHTML = '';
+            const colors = ['warm', 'red', 'gold', 'green'];
+            const rect = lightsLayer.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            if (w === 0 || h === 0) return;
+
+            const pad = 6; // Vzdálenost od vnějšího okraje
+            const step = 34; // Rozestup mezi žárovkami
+            let idx = 0;
+
+            function addBulb(x, y) {
+                const bulb = document.createElement('span');
+                bulb.className = `bulb ${colors[idx % colors.length]}`;
+                bulb.style.left = `${x}px`;
+                bulb.style.top = `${y}px`;
+                bulb.style.animationDelay = `${(idx % 5) * 0.35}s`;
+                bulb.style.animationDuration = `${1.4 + (idx % 3) * 0.4}s`;
+                lightsLayer.appendChild(bulb);
+                idx++;
+            }
+
+            // Horní hrana (zleva doprava)
+            for (let x = pad; x <= w - pad; x += step) {
+                addBulb(x, pad);
+            }
+            // Pravá hrana (shora dolů)
+            for (let y = pad + step; y <= h - pad; y += step) {
+                addBulb(w - pad, y);
+            }
+            // Spodní hrana (zprava doleva)
+            for (let x = w - pad - step; x >= pad; x -= step) {
+                addBulb(x, h - pad);
+            }
+            // Levá hrana (zdola nahoru)
+            for (let y = h - pad - step; y >= pad + step; y -= step) {
+                addBulb(pad, y);
+            }
+        }
+
+        function resizeCanvas() {
+            const rect = container.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            buildLights();
+        }
+
+        function createFlakes(count) {
+            for (let i = 0; i < count; i++) {
+                snowflakes.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    r: 1.8 + Math.random() * 3.8,
+                    speedY: 1.2 + Math.random() * 2.4,
+                    drift: (Math.random() - 0.5) * 1.1,
+                    opacity: 0.55 + Math.random() * 0.45
+                });
+            }
+        }
+
+        function drawSnow() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (const flake of snowflakes) {
+                ctx.beginPath();
+                ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${flake.opacity})`;
+                ctx.fill();
+
+                flake.y += flake.speedY;
+                flake.x += flake.drift + Math.sin(flake.y * 0.02) * 0.35;
+
+                if (flake.y > canvas.height + 10) {
+                    flake.y = -10;
+                    flake.x = Math.random() * canvas.width;
+                }
+                if (flake.x > canvas.width + 10) flake.x = -10;
+                if (flake.x < -10) flake.x = canvas.width + 10;
+            }
+
+            if (snowActive) {
+                requestAnimationFrame(drawSnow);
+            }
+        }
+
+        function triggerSnow() {
+            resizeCanvas();
+            if (!snowActive) {
+                snowActive = true;
+                createFlakes(85);
+                drawSnow();
+            } else if (snowflakes.length < 260) {
+                createFlakes(45);
+            }
+        }
+
         function addKiss(e) {
-            e.preventDefault(); // Důležité pro mobily (zabrání posunu obrazovky)
+            e.preventDefault();
 
-            // Získání správných souřadnic (pro dotyk i myš)
             let clientX, clientY;
             if (e.touches && e.touches.length > 0) {
                 clientX = e.touches[0].clientX;
@@ -124,43 +292,38 @@
                 clientY = e.clientY;
             }
 
-            // Výpočet pozice přesně v rámci fotky
             const rect = container.getBoundingClientRect();
             const x = clientX - rect.left;
             const y = clientY - rect.top;
 
-            // Vytvoření HTML elementu pro polibek
             const kiss = document.createElement('div');
             kiss.classList.add('kiss');
             kiss.innerText = '💋';
-            
-            // Nastavení umístění (souřadnice X a Y)
             kiss.style.left = `${x}px`;
             kiss.style.top = `${y}px`;
 
-            // Náhodné otočení od 0 do 360 stupňů
             const randomRotation = Math.floor(Math.random() * 360);
             kiss.style.setProperty('--rot', `${randomRotation}deg`);
 
-            // Vložení polibku do kontejneru k fotce
             container.appendChild(kiss);
         }
 
-        // Funkce pro načtení další fotky
-        function nextPhoto() {
-            // Smazání všech stávajících polibků
+        function nextPhotoAndSnow() {
             const kisses = container.querySelectorAll('.kiss');
             kisses.forEach(k => k.remove());
 
-            // Posun na další fotku (pokud jsme na konci, vrátí se na začátek)
             currentPhotoIndex = (currentPhotoIndex + 1) % photos.length;
             photoEl.src = photos[currentPhotoIndex];
+
+            triggerSnow();
         }
 
-        // Přiřazení akcí (kliknutí / dotyk)
+        photoEl.addEventListener('load', resizeCanvas);
+        window.addEventListener('resize', resizeCanvas);
         container.addEventListener('pointerdown', addKiss);
-        btn.addEventListener('click', nextPhoto);
+        btn.addEventListener('click', nextPhotoAndSnow);
 
+        resizeCanvas();
     </script>
 </body>
 </html>
